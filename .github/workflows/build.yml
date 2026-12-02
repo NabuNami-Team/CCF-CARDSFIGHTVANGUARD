@@ -1,0 +1,30 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o "$(ls *.zip | head -n 1)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: |
+          mkdir -p www/f
+          k=node_modules/@fontsource/kanit/files
+          s=node_modules/@fontsource/sarabun/files
+          cp $k/kanit-thai-800-italic.woff2 www/f/name-th.woff2
+          cp $k/kanit-latin-800-italic.woff2 www/f/name-la.woff2
+          cp $s/sarabun-thai-600-normal.woff2 www/f/text-th.woff2
+          cp $s/sarabun-latin-600-normal.woff2 www/f/text-la.woff2
+      - run: npx cap add android && npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vg-card-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
